@@ -1,0 +1,91 @@
+PROJECT 2: THINKING IN HTML — DEADLOCKS IN OPERATING SYSTEMS
+Chronological Prompt & Improvement Log
+================================================================
+
+[Prompt 1 — Initial Dashboard Specification]
+Request:
+Build an interactive web application named Deadlocks Revision Dashboard for undergraduate B.Tech Computer Science students preparing for Operating Systems examinations.
+Must include:
+- Professional dashboard with a sidebar, white/light background, navy blue and teal palette, responsive laptop and mobile layout.
+- Topic-wise revision cards: Introduction to Deadlocks, Four Necessary Conditions, Resource Allocation Graph, Deadlock Prevention, Deadlock Avoidance, Banker's Algorithm, Deadlock Detection, Deadlock Recovery.
+- Search bar, study progress section, MCQ quiz with explanations and difficulty filter, flashcards with click-to-flip, and reset functionality.
+- Single self-contained HTML file using HTML5, CSS3, and vanilla JavaScript.
+
+[Prompt 2 — Complete Three-Application Suite & Project Structure]
+Request:
+Build the complete Project 2: Thinking in HTML assignment in Project2_Deadlocks/ with three independent, self-contained HTML applications:
+1. Deadlocks_Revision_Dashboard.html (added topic category filters + search + completion tracking + quiz + flashcards)
+2. Deadlock_Visual_Simulator.html (interactive Resource Allocation Graph with circles for processes, squares with instance dots for resources, request/allocation edges, cycle detection, and single vs. multi-instance distinction)
+3. Deadlock_Strategy_Helper.html (interactive comparison of prevention, avoidance, detection & recovery, editable Banker's Algorithm matrices, availability sliders, safety-state checker, and decision advisor)
+4. Project2_Prompts.txt and README.md.
+
+[Prompt 3 — Final QA Audit & Verification]
+Request:
+Perform a final QA audit of all three applications:
+- Verify Operating Systems concepts, Banker's algorithm safety checks, RAG cycle detection, quiz scoring, progress tracking, offline execution, and reset behavior.
+- Fix all reproducible defects.
+- Check that each file works independently without internet access.
+- Do not claim tests passed unless they were actually executed.
+- Update README.md and Project2_Prompts.txt with verified audit outcomes.
+
+[QA Audit Summary — Executed Checks]
+1. Verified offline self-containment (external_refs=0) across all 3 HTML files.
+2. Verified JavaScript syntax via Node.js (`node --check`) with 0 syntax errors.
+3. Verified all DOM element IDs referenced by `document.getElementById()` exist in HTML (0 missing across 82 total references).
+4. Verified Dashboard content counts: 8 topics, 12 MCQs, 10 flashcards.
+5. Attempted live Chrome DevTools browser verification; blocked because Chrome remote debugging (`DevToolsActivePort`) is not enabled on the host. Recorded manual test checklist in README.md.
+
+[Prompt 4 — Deep Code & Interaction Audit + Bug Fixes]
+Request:
+Audit all three HTML applications for non-functional controls, incorrect calculations, JS errors, and missing interactions; fix all issues in source files and record changes.
+
+Defects Found & Fixed:
+1. Deadlocks_Revision_Dashboard.html:
+   - Fixed unescaped HTML angle brackets (e.g., `<P1, P0, P2>` and `<P1, P2, ..., Pn>`) inside `innerHTML` templates for topic notes, worked examples, quiz options, and quiz explanations by adding an `escapeHtml()` helper so safe sequences are not swallowed as unknown HTML tags.
+2. Deadlock_Visual_Simulator.html:
+   - Cleared stale edge feedback messages when adding processes/resources or removing edges so old validation messages do not persist after graph edits.
+3. Deadlock_Strategy_Helper.html:
+   - Fixed availability sliders, numeric inputs, and Allocation/Max matrix inputs so changing any value immediately re-runs `runBankersSafetyCheck()` instead of leaving stale safety output.
+   - Fixed `+ Add Process` ID generation (`P0`, `P1`, ...) to use `maxExisting + 1` instead of `processes.length`, preventing duplicate process IDs after removing an earlier row.
+   - Connected Strategy Advisor `<select>` controls to `evaluateStrategy()` on `change` and added explicit handling for `maxKnown === "yes"` with `moderate` frequency.
+4. Post-Fix Verification:
+   - Re-ran `node --check` on all 3 extracted scripts (`js_ok=True` for all 3).
+   - Re-ran offline check (`external_refs=0` for all 3) and DOM ID cross-reference check (`missing=0` across all 82 `getElementById` calls).
+
+[Prompt 5 — Desktop, Tablet & Mobile Responsive + Accessibility Audit]
+Request:
+Review all three applications at desktop, tablet, and mobile viewport sizes; fix overflow, broken layouts, unreadable text, inconsistent spacing, inaccessible contrast, and navigation problems while maintaining the existing design system.
+
+Changes Applied:
+1. Deadlocks_Revision_Dashboard.html:
+   - Improved sidebar section label contrast from `#64748b` to `#94a3b8` on `#0f172a` background.
+   - Added an explicit mobile drawer close button (`#sidebarCloseBtn`) inside `.sidebar-header` (visible at `<= 820px`).
+   - Updated `.topics-grid` (`minmax(min(100%, 290px), 1fr)`) and `.search-box` (`min-width: min(100%, 240px)`) to prevent horizontal overflow on narrow mobile screens.
+   - Added `overflow-y: auto` to `.flashcard-face`, increased mobile `.flashcard` `min-height` to `320px`, added `min-width: 0` on `.modal-body`/`.note-block`, and added `:focus-visible` outlines.
+2. Deadlock_Visual_Simulator.html:
+   - Added `min-width: 0` on `.controls-col` and `.canvas-col`, `flex-wrap: wrap` on `.form-row`, and `:focus-visible` outlines.
+   - Updated `svg#ragCanvas` to `height: auto; aspect-ratio: 820 / 440; min-height: 230px;` so the graph scales proportionally across desktop, tablet, and mobile without extra vertical whitespace.
+3. Deadlock_Strategy_Helper.html:
+   - Added `min-width: 0` on `.panel`, `word-break: break-word` on `.trace-list`, and `:focus-visible` outlines.
+   - Adjusted tablet breakpoint to `<= 1080px` for `.grid-2` stacking so the 8-column Banker's matrix has sufficient width, and added `min-height: 34px` on `.matrix-input` for mobile touch usability (`<= 720px`).
+4. Post-Fix Verification:
+   - Re-ran `node --check` (`js_ok=True`), offline check (`external_refs=0`), and DOM ID check (`missing=0`) on all 3 files.
+
+[Prompt 6 — Final QA Audit & Algorithm Verification]
+Request:
+Perform a final QA audit of all three applications (OS concepts, Banker's algorithm safety checks, RAG cycle detection, quiz scoring, progress tracking, offline execution, and reset behavior) and update README.md and Project2_Prompts.txt.
+
+Executed Verification Results:
+1. Offline & Syntax: `external_refs=0` and `node --check` passed (`js_ok=True`) for all 3 HTML files; DOM ID integrity passed (`missing=0` across 83 `getElementById` calls).
+2. Dashboard Content: Verified 8 topics, 12 MCQs (4 Easy, 4 Medium, 4 Hard), and 10 flashcards.
+3. RAG Cycle Detection & Reduction (Node.js):
+   - `single-deadlock`: `hasCycle=true, deadlocked=true`
+   - `multi-no-deadlock`: `hasCycle=true, deadlocked=false`
+   - `safe-acyclic`: `hasCycle=false, deadlocked=false`
+4. Banker's Algorithm Safety Check (Node.js):
+   - `safe-classic`: `safe=true, seq=<P1, P3, P4, P0, P2>`
+   - `unsafe-starved`: `safe=false`
+   - `tight-safe`: `safe=true, seq=<P1, P2, P0>`
+   - `Allocation > Max`: `VALIDATION_ERROR`
+   - Empty process list: `INSUFFICIENT_DATA`
+5. Live Chrome DevTools browser automation remained unavailable on the host (`DevToolsActivePort` missing); manual Chrome verification checklist is documented in README.md.

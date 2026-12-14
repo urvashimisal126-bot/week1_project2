@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deadlocks Revision Dashboard — Operating Systems</title>
+  <style>
+    :root {
+      --navy-950: #0b1324;
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --navy-700: #1e3a5f;
+      --teal-700: #0f766e;
+      --teal-600: #0d9488;
+      --teal-500: #14b8a6;
+      --teal-100: #ccfbf1;
+      --teal-50: #f0fdfa;
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success-text: #166534;
+      --success-bg: #dcfce7;
+      --success-border: #86efac;
+      --error-text: #991b1b;
+      --error-bg: #fee2e2;
+      --error-border: #fca5a5;
+      --warn-text: #92400e;
+      --warn-bg: #fef3c7;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --sidebar-w: 264px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--teal-500);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background-color: var(--navy-900);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 40;
+      transition: transform 0.2s ease;
+    }
+
+    .sidebar-header {
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--teal-600), var(--navy-700));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .sidebar-nav {
+      padding: 16px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      padding: 6px 12px 8px;
+      font-weight: 600;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 11px 13px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background-color: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+
+    .nav-btn.active {
+      background-color: var(--teal-600);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 16px 18px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background-color: rgba(11, 19, 36, 0.5);
+    }
+
+    .mini-progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .mini-progress-track {
+      height: 7px;
+      background-color: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-progress-fill {
+      height: 100%;
+      background-color: var(--teal-500);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Mobile Header */
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--navy-900);
+      color: #ffffff;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .mobile-menu-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .sidebar-close-btn {
+      display: none;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 35;
+    }
+
+    /* Main Content */
+    .main-content {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 28px 34px 48px;
+      max-width: calc(100% - var(--sidebar-w));
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--navy-900);
+      letter-spacing: -0.02em;
+    }
+
+    .page-subtitle {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      margin-top: 4px;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    /* Summary Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--navy-900);
+      margin-top: 6px;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--teal-700);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    /* Search & Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: min(100%, 240px);
+      max-width: 440px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 36px 10px 38px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--teal-600);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: #e2e8f0;
+      color: var(--navy-800);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    .toolbar-meta {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .topic-filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    /* Topic Cards Grid */
+    .topics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+      gap: 18px;
+    }
+
+    .topic-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .topic-card:hover {
+      box-shadow: var(--shadow-md);
+      border-color: #cbd5e1;
+    }
+
+    .topic-card.completed {
+      border-left: 4px solid var(--teal-600);
+    }
+
+    .topic-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .topic-num {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--navy-700);
+      background-color: #eff6ff;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .status-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .status-badge.done {
+      background-color: var(--teal-100);
+      color: var(--teal-700);
+    }
+
+    .status-badge.pending {
+      background-color: #f1f5f9;
+      color: var(--text-muted);
+    }
+
+    .topic-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--navy-900);
+      margin-bottom: 8px;
+    }
+
+    .topic-summary {
+      font-size: 0.89rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .topic-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tag {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      background-color: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .topic-actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--navy-700);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--navy-900);
+    }
+
+    .btn-teal {
+      background-color: var(--teal-600);
+      color: #ffffff;
+    }
+
+    .btn-teal:hover {
+      background-color: var(--teal-700);
+    }
+
+    .btn-outline {
+      background-color: #ffffff;
+      border-color: var(--border);
+      color: var(--navy-800);
+    }
+
+    .btn-outline:hover {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .btn-outline.active-done {
+      background-color: var(--teal-50);
+      border-color: var(--teal-600);
+      color: var(--teal-700);
+    }
+
+    .btn-danger-outline {
+      background-color: #ffffff;
+      border-color: #fecaca;
+      color: var(--error-text);
+    }
+
+    .btn-danger-outline:hover {
+      background-color: #fef2f2;
+    }
+
+    .flex-1 {
+      flex: 1;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--bg-card);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .empty-state h3 {
+      color: var(--navy-900);
+      margin-bottom: 6px;
+    }
+
+    /* Progress Section */
+    .progress-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .progress-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .progress-bar-lg {
+      height: 12px;
+      background-color: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill-lg {
+      height: 100%;
+      background: linear-gradient(90deg, var(--navy-700), var(--teal-600));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .checklist-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    .checklist-table th,
+    .checklist-table td {
+      padding: 13px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .checklist-table th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background-color: #f8fafc;
+    }
+
+    .checklist-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Quiz Section */
+    .quiz-topbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
+    .filter-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .filter-btn.active {
+      background-color: var(--navy-700);
+      border-color: var(--navy-700);
+      color: #ffffff;
+    }
+
+    .quiz-score-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .score-pill {
+      background-color: var(--teal-50);
+      border: 1px solid var(--teal-100);
+      color: var(--teal-700);
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .question-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .question-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .diff-badge {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .diff-easy {
+      background-color: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .diff-medium {
+      background-color: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .diff-hard {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+
+    .question-text {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--navy-900);
+      margin-bottom: 14px;
+    }
+
+    .options-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.91rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--teal-600);
+      background-color: var(--teal-50);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.correct {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+      font-weight: 600;
+    }
+
+    .option-btn.incorrect {
+      background-color: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+      font-weight: 600;
+    }
+
+    .option-letter {
+      font-weight: 700;
+      min-width: 22px;
+    }
+
+    .explanation-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      border-left: 4px solid var(--teal-600);
+      background-color: #f8fafc;
+      color: var(--navy-800);
+    }
+
+    .explanation-box.is-correct {
+      border-left-color: #16a34a;
+      background-color: #f0fdf4;
+    }
+
+    .explanation-box.is-wrong {
+      border-left-color: #dc2626;
+      background-color: #fef2f2;
+    }
+
+    /* Flashcards Section */
+    .flashcard-wrapper {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .flashcard-controls-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .flashcard-counter {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .flashcard-stage {
+      perspective: 1000px;
+      margin-bottom: 18px;
+    }
+
+    .flashcard {
+      position: relative;
+      width: 100%;
+      min-height: 290px;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease;
+      border-radius: var(--radius-lg);
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+      border-color: #99f6e4;
+    }
+
+    .fc-face-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .fc-side-tag {
+      color: var(--teal-700);
+      background: var(--teal-50);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--teal-100);
+    }
+
+    .fc-topic-tag {
+      color: var(--text-muted);
+    }
+
+    .fc-body {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--navy-900);
+      text-align: center;
+      padding: 20px 8px;
+      line-height: 1.5;
+    }
+
+    .flashcard-back .fc-body {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--navy-800);
+    }
+
+    .fc-hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .flashcard-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Topic Detail Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: #ffffff;
+      width: 100%;
+      max-width: 780px;
+      max-height: 88vh;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      background: var(--navy-900);
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .modal-sub {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .modal-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #ffffff;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      font-size: 1.15rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .note-block {
+      min-width: 0;
+    }
+
+    .note-block h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--navy-700);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .note-block p,
+    .note-block li {
+      font-size: 0.93rem;
+      color: var(--navy-800);
+    }
+
+    .note-block ul {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .code-diagram {
+      background-color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--navy-900);
+    }
+
+    .exam-tip {
+      background-color: var(--teal-50);
+      border: 1px solid var(--teal-100);
+      border-left: 4px solid var(--teal-600);
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      color: var(--navy-900);
+    }
+
+    .modal-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+      background-color: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 820px) {
+      .mobile-header {
+        display: flex;
+      }
+
+      .sidebar {
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-backdrop.open {
+        display: block;
+      }
+
+      .sidebar-close-btn {
+        display: inline-flex;
+      }
+
+      .main-content {
+        margin-left: 0;
+        max-width: 100%;
+        padding: 20px 16px 36px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .flashcard {
+        min-height: 320px;
+      }
+
+      .flashcard-face {
+        padding: 20px 18px;
+      }
+
+      .fc-body {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Deadlocks Revision</div>
+        <div class="brand-sub">B.Tech CS • Operating Systems</div>
+      </div>
+    </div>
+    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+      Menu
+    </button>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-header" style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Deadlocks Revision</div>
+            <div class="brand-sub">B.Tech CS • Operating Systems</div>
+          </div>
+        </div>
+        <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close navigation menu">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-label">Study Modules</div>
+        <button type="button" class="nav-btn active" data-section="topics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          Revision Topics
+        </button>
+        <button type="button" class="nav-btn" data-section="progress">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          Study Progress
+        </button>
+        <button type="button" class="nav-btn" data-section="quiz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Practice Quiz
+        </button>
+        <button type="button" class="nav-btn" data-section="flashcards">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <path d="M7 15h10M7 11h6"></path>
+          </svg>
+          Flashcards
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-progress-label">
+          <span>Syllabus Progress</span>
+          <span id="sidebarProgressText">0 / 8</span>
+        </div>
+        <div class="mini-progress-track">
+          <div class="mini-progress-fill" id="sidebarProgressFill"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- SECTION 1: REVISION TOPICS -->
+      <section class="section active" id="section-topics">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Deadlocks Revision Dashboard</h1>
+            <p class="page-subtitle">Structured Operating Systems exam preparation covering theory, graphs, Banker's Algorithm, and recovery.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Topics Completed</div>
+            <div class="stat-value" id="statTopicsDone">0 / 8</div>
+            <div class="stat-sub" id="statTopicsPct">0% syllabus covered</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Quiz Score</div>
+            <div class="stat-value" id="statQuizScore">0 / 12</div>
+            <div class="stat-sub" id="statQuizAnswered">0 questions attempted</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Flashcards Deck</div>
+            <div class="stat-value" id="statFlashcardsCount">10 Cards</div>
+            <div class="stat-sub" id="statFlashcardsReviewed">0 cards flipped</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Exam Readiness</div>
+            <div class="stat-value" id="statReadiness">Getting Started</div>
+            <div class="stat-sub">Complete topics &amp; quiz</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="topicSearchInput"
+              class="search-input"
+              placeholder="Search topics (e.g., Banker's, RAG, Coffman, Recovery)..."
+              aria-label="Search deadlock topics"
+            />
+            <button type="button" class="search-clear" id="searchClearBtn" aria-label="Clear search">&times;</button>
+          </div>
+          <div class="toolbar-meta" id="topicFilterCount">Showing 8 of 8 topics</div>
+        </div>
+
+        <div class="topic-filters-bar" role="group" aria-label="Filter topics by category">
+          <span class="filter-label">Topic Filter:</span>
+          <button type="button" class="filter-btn topic-cat-btn active" data-category="All">All</button>
+          <button type="button" class="filter-btn topic-cat-btn" data-category="Fundamentals">Fundamentals</button>
+          <button type="button" class="filter-btn topic-cat-btn" data-category="Prevention & Avoidance">Prevention &amp; Avoidance</button>
+          <button type="button" class="filter-btn topic-cat-btn" data-category="Detection & Recovery">Detection &amp; Recovery</button>
+          <button type="button" class="filter-btn topic-cat-btn" data-category="Pending">Pending Only</button>
+        </div>
+
+        <div class="topics-grid" id="topicsGrid"></div>
+      </section>
+
+      <!-- SECTION 2: STUDY PROGRESS -->
+      <section class="section" id="section-progress">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Study Progress</h1>
+            <p class="page-subtitle">Track topic completion, quiz accuracy, and syllabus readiness.</p>
+          </div>
+          <button type="button" class="btn btn-danger-outline" id="resetProgressBtn">Reset Topic Progress</button>
+        </div>
+
+        <div class="progress-panel">
+          <div class="progress-header-row">
+            <div>
+              <h2 style="font-size: 1.1rem; color: var(--navy-900);">Overall Syllabus Completion</h2>
+              <p style="font-size: 0.88rem; color: var(--text-secondary);" id="progressSummaryText">0 of 8 topics completed</p>
+            </div>
+            <strong style="font-size: 1.35rem; color: var(--teal-700);" id="progressPercentLabel">0%</strong>
+          </div>
+          <div class="progress-bar-lg">
+            <div class="progress-fill-lg" id="progressBarFill"></div>
+          </div>
+        </div>
+
+        <div class="progress-panel" style="padding: 0; overflow-x: auto;">
+          <table class="checklist-table">
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>Exam Focus</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="progressTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: PRACTICE QUIZ -->
+      <section class="section" id="section-quiz">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Practice Quiz</h1>
+            <p class="page-subtitle">Test your understanding with exam-style MCQs and step-by-step explanations.</p>
+          </div>
+        </div>
+
+        <div class="quiz-topbar">
+          <div class="filter-group" role="group" aria-label="Filter questions by difficulty">
+            <span class="filter-label">Difficulty:</span>
+            <button type="button" class="filter-btn quiz-diff-btn active" data-difficulty="All">All</button>
+            <button type="button" class="filter-btn quiz-diff-btn" data-difficulty="Easy">Easy</button>
+            <button type="button" class="filter-btn quiz-diff-btn" data-difficulty="Medium">Medium</button>
+            <button type="button" class="filter-btn quiz-diff-btn" data-difficulty="Hard">Hard</button>
+          </div>
+          <div class="quiz-score-box">
+            <div class="score-pill" id="quizScoreDisplay">Score: 0 / 12 (0%)</div>
+            <button type="button" class="btn btn-danger-outline" id="resetQuizBtn">Reset Quiz</button>
+          </div>
+        </div>
+
+        <div class="quiz-list" id="quizList"></div>
+      </section>
+
+      <!-- SECTION 4: FLASHCARDS -->
+      <section class="section" id="section-flashcards">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Quick Revision Flashcards</h1>
+            <p class="page-subtitle">Click any card to flip between the exam prompt and its concise answer.</p>
+          </div>
+        </div>
+
+        <div class="flashcard-wrapper">
+          <div class="flashcard-controls-top">
+            <span class="flashcard-counter" id="flashcardCounter">Card 1 of 10</span>
+            <button type="button" class="btn btn-outline" id="shuffleFlashcardsBtn">Shuffle Deck</button>
+          </div>
+
+          <div class="flashcard-stage">
+            <div class="flashcard" id="flashcardEl" tabindex="0" role="button" aria-label="Flashcard. Click or press Enter to flip.">
+              <div class="flashcard-face flashcard-front">
+                <div class="fc-face-top">
+                  <span class="fc-side-tag">Question</span>
+                  <span class="fc-topic-tag" id="fcTopicFront">Topic</span>
+                </div>
+                <div class="fc-body" id="fcQuestionText">Loading...</div>
+                <div class="fc-hint">Click card to reveal answer</div>
+              </div>
+              <div class="flashcard-face flashcard-back">
+                <div class="fc-face-top">
+                  <span class="fc-side-tag">Answer</span>
+                  <span class="fc-topic-tag" id="fcTopicBack">Topic</span>
+                </div>
+                <div class="fc-body" id="fcAnswerText">Loading...</div>
+                <div class="fc-hint">Click card to return to question</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flashcard-nav">
+            <button type="button" class="btn btn-outline" id="prevCardBtn">&larr; Previous</button>
+            <button type="button" class="btn btn-teal" id="flipCardBtn">Flip Card</button>
+            <button type="button" class="btn btn-primary" id="nextCardBtn">Next &rarr;</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TOPIC DETAIL MODAL -->
+  <div class="modal-overlay" id="topicModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="modalTitle">Topic Title</h2>
+          <div class="modal-sub" id="modalSubtitle">Exam Focus</div>
+        </div>
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close topic notes">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="modalCloseFooterBtn">Close</button>
+        <button type="button" class="btn btn-teal" id="modalToggleDoneBtn">Mark as Completed</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const TOPICS = [
+        {
+          id: "intro-deadlocks",
+          number: "Topic 01",
+          category: "Fundamentals",
+          title: "Introduction to Deadlocks",
+          examFocus: "Core Definitions & System Model",
+          summary: "Understand what a deadlock is, the resource lifecycle (Request, Use, Release), and how deadlock differs from starvation.",
+          tags: ["System Model", "Starvation vs Deadlock", "Livelock"],
+          overview: "A deadlock is a permanent blocking state in which a set of processes is unable to proceed because each process holds a resource and waits for another resource held by a different process in the same set.",
+          points: [
+            "System Model: Processes request resources, use them, and release them. Resources can be physical (printers, tape drives) or logical (mutex locks, semaphores, database records).",
+            "Deadlock vs. Starvation: In deadlock, no process in the cycle can ever progress without external intervention. In starvation (indefinite postponement), a process is ready to run but repeatedly bypassed by scheduling or allocation policies.",
+            "Livelock: Processes continuously change state in response to each other without making actual progress (e.g., two processes politely releasing and re-acquiring locks simultaneously)."
+          ],
+          diagram: "Process P1:  Lock(A) ---> Waiting for Lock(B)  [Blocked]\nProcess P2:  Lock(B) ---> Waiting for Lock(A)  [Blocked]\nResult: Neither P1 nor P2 can ever reach Unlock().",
+          examTip: "Exam Tip: Always distinguish between deadlock (zero progress, circular waiting) and starvation (unfair scheduling, theoretically resolvable without killing processes)."
+        },
+        {
+          id: "four-conditions",
+          number: "Topic 02",
+          category: "Fundamentals",
+          title: "Four Necessary Conditions",
+          examFocus: "Coffman Conditions (High Yield)",
+          summary: "Master the four simultaneous conditions required for a deadlock to occur: Mutual Exclusion, Hold & Wait, No Preemption, and Circular Wait.",
+          tags: ["Coffman Conditions", "Necessary vs Sufficient"],
+          overview: "Identified by Edward G. Coffman Jr., a deadlock can arise if and only if all four of the following conditions hold simultaneously in a system.",
+          points: [
+            "1. Mutual Exclusion: At least one resource must be held in a non-sharable mode; only one process can use the resource at any given instant.",
+            "2. Hold and Wait: A process must be currently holding at least one resource and waiting to acquire additional resources that are currently being held by other processes.",
+            "3. No Preemption: Resources cannot be forcibly taken away from a process; a resource can only be released voluntarily by the process holding it after completing its task.",
+            "4. Circular Wait: A closed chain of processes {P0, P1, ..., Pn} exists such that P0 waits for a resource held by P1, P1 waits for P2, ..., and Pn waits for a resource held by P0."
+          ],
+          diagram: "P0 --(waits for)--> R1 --(held by)--> P1\n ^                                      |\n |                                  (waits for)\n |                                      v\nR0 <--(held by)------------------------ P2",
+          examTip: "Exam Tip: All four conditions are necessary, not individually sufficient. Breaking even ONE condition guarantees that deadlock cannot occur."
+        },
+        {
+          id: "rag",
+          number: "Topic 03",
+          category: "Fundamentals",
+          title: "Resource Allocation Graph",
+          examFocus: "Cycle Detection & Instance Rules",
+          summary: "Learn how to model processes, resource types, request edges, and assignment edges to determine whether a system is deadlocked.",
+          tags: ["RAG", "Single vs Multi-Instance", "Graph Theory"],
+          overview: "A Resource Allocation Graph (RAG) is a directed graph G = (V, E) used to visually and mathematically represent resource allocation states.",
+          points: [
+            "Vertices (V): Partitioned into Process nodes P = {P1, P2, ...} (circles) and Resource type nodes R = {R1, R2, ...} (rectangles containing dots for instances).",
+            "Request Edge (Pi -> Rj): Directed edge from process Pi to resource type Rj indicating Pi has requested an instance of Rj and is waiting.",
+            "Assignment Edge (Rj -> Pi): Directed edge from an instance of Rj to Pi indicating that an instance of Rj is currently allocated to Pi.",
+            "Single-Instance Rule: If every resource type has exactly ONE instance, a cycle in the RAG is both a NECESSARY and SUFFICIENT condition for deadlock.",
+            "Multi-Instance Rule: If resource types have MULTIPLE instances, a cycle is NECESSARY but NOT SUFFICIENT for deadlock (another process outside the cycle might release an instance)."
+          ],
+          diagram: "Single Instance (Cycle => Deadlock):\n  P1 ---> R1 ---> P2 ---> R2 ---> P1\n\nMulti-Instance (Cycle => Maybe Deadlock):\n  If R1 has 2 instances and P3 (not in cycle) holds the 2nd instance,\n  P3 can finish and release R1, breaking the wait for P1.",
+          examTip: "Exam Tip: A very common MCQ trap asks whether a cycle in a multi-instance RAG always means deadlock. The answer is NO—it only means deadlock MAY exist."
+        },
+        {
+          id: "deadlock-prevention",
+          number: "Topic 04",
+          category: "Prevention & Avoidance",
+          title: "Deadlock Prevention",
+          examFocus: "Breaking Coffman Conditions",
+          summary: "Explore design-time protocols that ensure at least one of the four necessary conditions can never hold.",
+          tags: ["Resource Ordering", "Spooling", "Protocol Design"],
+          overview: "Deadlock prevention restrains how resource requests can be made so that at least one of Coffman's four necessary conditions is structurally violated.",
+          points: [
+            "Breaking Mutual Exclusion: Make resources sharable (e.g., read-only files). Not possible for inherently non-sharable resources like printers or mutexes (though spooling helps for printers).",
+            "Breaking Hold and Wait: Require a process to request and be allocated all its resources before execution begins, OR allow requests only when the process holds zero resources. Drawbacks: low resource utilization and possible starvation.",
+            "Breaking No Preemption: If a process holding resources requests another that is unavailable, all currently held resources are implicitly released (preempted). Practical for CPU registers and memory, not for printers/mutexes.",
+            "Breaking Circular Wait: Impose a strict total ordering F(Ri) on all resource types. Processes may only request resources in strictly increasing order of F(Ri). This is the most widely used prevention technique in practice."
+          ],
+          diagram: "Total Ordering Example:\n  F(Tape Drive) = 1, F(Disk) = 5, F(Printer) = 12\n  Valid:   Request(Tape) -> Request(Printer)   [1 < 12]\n  Invalid: Request(Printer) -> Request(Disk)   [12 > 5, Denied]",
+          examTip: "Exam Tip: Remember the trade-off—Deadlock Prevention guarantees zero deadlocks but often reduces device utilization and system throughput."
+        },
+        {
+          id: "deadlock-avoidance",
+          number: "Topic 05",
+          category: "Prevention & Avoidance",
+          title: "Deadlock Avoidance",
+          examFocus: "Safe State vs Unsafe State",
+          summary: "Understand dynamic resource-allocation state inspection using a priori maximum resource claims to keep the system in a safe state.",
+          tags: ["Safe State", "Safe Sequence", "Claim Edges"],
+          overview: "Deadlock avoidance requires the OS to receive advance information about the maximum number of resources of each type that each process may request.",
+          points: [
+            "Safe State: A state is safe if the system can allocate resources to each process (up to its maximum) in some order and still avoid a deadlock. Formally, there exists a safe sequence <P1, P2, ..., Pn>.",
+            "Safe Sequence Condition: For each Pi, the resources Pi can still request can be satisfied by currently Available resources PLUS resources held by all Pj where j < i.",
+            "Unsafe State != Deadlock: Every deadlocked state is unsafe, but NOT every unsafe state leads to deadlock. An unsafe state simply means the OS cannot guarantee deadlock avoidance if processes request their maximum claims.",
+            "Single-Instance Avoidance: Uses a RAG augmented with dashed Claim Edges (Pi -> Rj). When Pi requests Rj, the claim edge converts to a request edge, then assignment edge only if no cycle is formed."
+          ],
+          diagram: "State Space Hierarchy:\n  [ All System States ]\n     |-- Safe States (Guaranteed deadlock-free)\n     |-- Unsafe States\n           |-- May complete safely (if processes don't claim max)\n           |-- Deadlocked States (Subset of Unsafe)",
+          examTip: "Exam Tip: Never equate 'Unsafe State' with 'Deadlock'. An unsafe state only creates the *possibility* of deadlock."
+        },
+        {
+          id: "bankers-algorithm",
+          number: "Topic 06",
+          category: "Prevention & Avoidance",
+          title: "Banker's Algorithm",
+          examFocus: "Safety & Resource-Request Algorithms",
+          summary: "Step through Dijkstra's multi-instance deadlock avoidance algorithm using Available, Max, Allocation, and Need matrices.",
+          tags: ["Dijkstra", "O(m*n^2)", "Matrices"],
+          overview: "Developed by Edsger Dijkstra, Banker's Algorithm applies to systems with multiple instances of each resource type. Before granting a request, the OS simulates the allocation and checks if the resulting state is safe.",
+          points: [
+            "Data Structures (n processes, m resource types): Available[m], Max[n][m], Allocation[n][m], and Need[n][m] where Need[i][j] = Max[i][j] - Allocation[i][j].",
+            "Safety Algorithm: Initialize Work = Available and Finish[i] = false. Find an index i such that Finish[i] == false and Need[i] <= Work. If found, Work = Work + Allocation[i], Finish[i] = true, and repeat. If all Finish[i] == true, the state is safe.",
+            "Resource-Request Algorithm for Request[i]: (1) Verify Request[i] <= Need[i]; (2) Verify Request[i] <= Available; (3) Tentatively update Available, Allocation[i], and Need[i]; (4) Run Safety Algorithm. Grant if safe, else roll back and block Pi.",
+            "Time Complexity: Checking safety takes O(m * n^2) operations."
+          ],
+          diagram: "Example (Total R=12, P0..P2):\n  Process | Alloc | Max | Need (= Max - Alloc)\n    P0    |   5   | 10  |  5\n    P1    |   2   |  4  |  2\n    P2    |   2   |  9  |  7\n  Available = 12 - (5+2+2) = 3.\n  1) P1 needs 2 <= 3 -> Run P1 -> Work = 3 + 2 = 5\n  2) P0 needs 5 <= 5 -> Run P0 -> Work = 5 + 5 = 10\n  3) P2 needs 7 <= 10 -> Run P2 -> Safe Sequence: <P1, P0, P2>",
+          examTip: "Exam Tip: In numerical problems, ALWAYS compute the Need matrix first (Need = Max - Allocation) before checking against Available."
+        },
+        {
+          id: "deadlock-detection",
+          number: "Topic 07",
+          category: "Detection & Recovery",
+          title: "Deadlock Detection",
+          examFocus: "Wait-For Graph & Detection Algorithm",
+          summary: "Examine how an OS periodically checks for deadlocks when neither prevention nor avoidance is enforced.",
+          tags: ["Wait-For Graph", "O(n^2)", "Ostrich Algorithm"],
+          overview: "If a system does not employ deadlock prevention or avoidance, it can allow deadlocks to occur, periodically run a detection algorithm, and then recover.",
+          points: [
+            "Single-Instance Detection (Wait-For Graph): Collapse resource nodes from the RAG. An edge Pi -> Pj exists if Pi is waiting for a resource currently held by Pj. Deadlock exists iff the Wait-For Graph contains a cycle. Cycle detection takes O(n^2).",
+            "Multi-Instance Detection: Similar to Banker's Safety Algorithm, using Available, Allocation, and Request matrices (instead of Max/Need). Processes with Finish[i] == false at termination are deadlocked. Complexity is O(m * n^2).",
+            "Detection Frequency Trade-off: Running detection on every resource request adds high CPU overhead. Running it periodically (e.g., when CPU utilization drops below a threshold) balances overhead vs. delayed detection.",
+            "Ostrich Algorithm: Used by many general-purpose OSes (Linux, Windows) for rare kernel/user deadlocks—ignore the problem and let the user/admin reboot or kill the process if it happens."
+          ],
+          diagram: "RAG -> Wait-For Graph:\n  RAG:  P1 -> R1 -> P2   becomes   WFG:  P1 -> P2\n  RAG:  P2 -> R2 -> P1   becomes   WFG:  P2 -> P1\n  Cycle (P1 -> P2 -> P1) in WFG => Deadlock Detected.",
+          examTip: "Exam Tip: Wait-For Graph is ONLY valid when each resource type has a single instance."
+        },
+        {
+          id: "deadlock-recovery",
+          number: "Topic 08",
+          category: "Detection & Recovery",
+          title: "Deadlock Recovery",
+          examFocus: "Process Termination & Resource Preemption",
+          summary: "Learn how an OS breaks an existing deadlock through process termination or resource preemption with rollback.",
+          tags: ["Victim Selection", "Rollback", "Starvation"],
+          overview: "Once a deadlock is detected, the system must break the circular wait—either manually by the operator or automatically by the OS.",
+          points: [
+            "Approach 1 — Process Termination: (a) Abort ALL deadlocked processes (fast, guaranteed, high lost work); or (b) Abort ONE process at a time until the deadlock cycle is eliminated (lower lost work, requires re-running detection after each abort).",
+            "Victim Selection Criteria: Priority of process, how long it has run and how much remains, resources held, resources needed to finish, and whether the process is interactive or batch.",
+            "Approach 2 — Resource Preemption: Forcibly take resources from a victim process and give them to others until the cycle breaks.",
+            "Three Issues in Resource Preemption: (1) Selecting a victim (minimize cost); (2) Rollback (return the victim to a safe checkpoint and restart it); (3) Starvation (prevent the same process from always being picked by including rollback count in the cost factor)."
+          ],
+          diagram: "Recovery Decision Flow:\n  Deadlock Detected\n     |-- Terminate All Deadlocked Processes (High cost, instant)\n     |-- Terminate One by One (Re-check cycle each step)\n     |-- Preempt Resources -> Rollback Victim -> Track Rollback Count",
+          examTip: "Exam Tip: To prevent starvation during resource preemption, always include the number of times a process has been rolled back in the victim cost metric."
+        }
+      ];
+
+      const QUIZ_QUESTIONS = [
+        {
+          id: "q1",
+          difficulty: "Easy",
+          topic: "Four Necessary Conditions",
+          question: "Which of the following is NOT one of Coffman's four necessary conditions for a deadlock to occur?",
+          options: ["Mutual Exclusion", "Preemption", "Hold and Wait", "Circular Wait"],
+          correctIndex: 1,
+          explanation: "The third Coffman condition is 'No Preemption' (resources cannot be forcibly taken away), not 'Preemption'. Allowing preemption actually prevents deadlocks."
+        },
+        {
+          id: "q2",
+          difficulty: "Easy",
+          topic: "Resource Allocation Graph",
+          question: "In a Resource Allocation Graph (RAG) where every resource type has only a single instance, a cycle in the graph is:",
+          options: [
+            "Necessary but not sufficient for deadlock",
+            "Sufficient but not necessary for deadlock",
+            "Both necessary and sufficient for deadlock",
+            "Neither necessary nor sufficient for deadlock"
+          ],
+          correctIndex: 2,
+          explanation: "When every resource type has exactly one instance, a cycle in the RAG guarantees that every process in the cycle is waiting on another process in the cycle—making it both necessary and sufficient for deadlock."
+        },
+        {
+          id: "q3",
+          difficulty: "Easy",
+          topic: "Deadlock Detection",
+          question: "Which deadlock handling strategy ignores the deadlock problem altogether, assuming deadlocks occur too rarely to justify overhead?",
+          options: ["Banker's Algorithm", "Ostrich Algorithm", "Resource Ordering", "Wait-For Graph"],
+          correctIndex: 1,
+          explanation: "The Ostrich Algorithm ('sticking your head in the sand') ignores rare deadlocks. Many general-purpose operating systems rely on this trade-off for simplicity and performance."
+        },
+        {
+          id: "q4",
+          difficulty: "Easy",
+          topic: "Deadlock Avoidance",
+          question: "A system is said to be in a 'safe state' if and only if:",
+          options: [
+            "No process currently holds any resource",
+            "There exists at least one safe sequence of process execution",
+            "All processes have identical priority",
+            "CPU utilization is 100%"
+          ],
+          correctIndex: 1,
+          explanation: "A safe state means there is at least one ordering <P1, P2, ..., Pn> in which all processes can obtain their maximum resource needs and terminate without deadlocking."
+        },
+        {
+          id: "q5",
+          difficulty: "Medium",
+          topic: "Deadlock Prevention",
+          question: "Numbering all resource types and requiring processes to request resources in strictly increasing order violates which necessary condition?",
+          options: ["Mutual Exclusion", "Hold and Wait", "No Preemption", "Circular Wait"],
+          correctIndex: 3,
+          explanation: "Strict total ordering of resource types makes a closed circular wait chain mathematically impossible, because a cycle would imply F(R0) < F(R1) < ... < F(R0), a contradiction."
+        },
+        {
+          id: "q6",
+          difficulty: "Medium",
+          topic: "Resource Allocation Graph",
+          question: "If a Resource Allocation Graph has multiple instances per resource type, the presence of a cycle indicates that:",
+          options: [
+            "A deadlock definitely exists",
+            "A deadlock may exist (cycle is necessary, not sufficient)",
+            "No deadlock can possibly exist",
+            "Starvation has occurred"
+          ],
+          correctIndex: 1,
+          explanation: "With multiple instances, a process outside the cycle might hold another instance of a shared resource type and release it, breaking the wait. Thus, a cycle is necessary but not sufficient."
+        },
+        {
+          id: "q7",
+          difficulty: "Medium",
+          topic: "Banker's Algorithm",
+          question: "In Banker's Algorithm, if n is the number of processes and m is the number of resource types, what is the worst-case time complexity of the Safety Algorithm?",
+          options: ["O(n + m)", "O(m * n)", "O(m * n^2)", "O(n^3)"],
+          correctIndex: 2,
+          explanation: "In the worst case, finding each of the n processes in the safe sequence scans up to n processes and compares m-element vectors, resulting in O(m * n^2) time complexity."
+        },
+        {
+          id: "q8",
+          difficulty: "Medium",
+          topic: "Deadlock Detection",
+          question: "A Wait-For Graph is constructed from a single-instance Resource Allocation Graph by:",
+          options: [
+            "Removing all process nodes",
+            "Collapsing resource nodes and keeping directed process-to-process wait edges",
+            "Reversing all assignment edges",
+            "Converting all request edges into claim edges"
+          ],
+          correctIndex: 1,
+          explanation: "In a Wait-For Graph, resource nodes are collapsed so an edge Pi -> Pj represents Pi waiting for a resource held by Pj."
+        },
+        {
+          id: "q9",
+          difficulty: "Hard",
+          topic: "Four Necessary Conditions",
+          question: "A system has 3 processes (P1, P2, P3), each requiring a maximum of 4 instances of resource type R. What is the minimum number of instances of R required to guarantee the system is deadlock-free?",
+          options: ["9", "10", "11", "12"],
+          correctIndex: 1,
+          explanation: "In the worst case before deadlock, each of the 3 processes holds 3 instances (total 9). Adding 1 more instance (3 * (4 - 1) + 1 = 10) guarantees at least one process can reach 4 instances and finish."
+        },
+        {
+          id: "q10",
+          difficulty: "Hard",
+          topic: "Banker's Algorithm",
+          question: "In Banker's Algorithm, Allocation for P0 is (0, 1, 0), Max for P0 is (7, 5, 3), and Available is (3, 3, 2). What is Need[0] and can P0 be satisfied immediately?",
+          options: [
+            "Need = (7, 4, 3); P0 can run immediately",
+            "Need = (7, 4, 3); P0 cannot run yet",
+            "Need = (7, 6, 3); P0 cannot run yet",
+            "Need = (3, 2, 2); P0 can run immediately"
+          ],
+          correctIndex: 1,
+          explanation: "Need = Max - Allocation = (7-0, 5-1, 3-0) = (7, 4, 3). Since Need (7, 4, 3) is not <= Available (3, 3, 2), P0 cannot be satisfied immediately."
+        },
+        {
+          id: "q11",
+          difficulty: "Hard",
+          topic: "Banker's Algorithm",
+          question: "A system has 12 tape drives and 3 processes. Max needs: P0=10, P1=4, P2=9. Current Allocation: P0=5, P1=2, P2=2. Is the current state safe?",
+          options: [
+            "Unsafe, because Available (3) cannot satisfy P0 or P2",
+            "Safe, with safe sequence <P1, P0, P2>",
+            "Safe, with safe sequence <P0, P1, P2>",
+            "Deadlocked immediately"
+          ],
+          correctIndex: 1,
+          explanation: "Available = 12 - (5+2+2) = 3. Needs are P0=5, P1=2, P2=7. P1 (Need 2 <= 3) runs first, making Work = 5. Then P0 (Need 5 <= 5) runs, making Work = 10. Finally P2 (Need 7 <= 10) runs. Safe sequence: <P1, P0, P2>."
+        },
+        {
+          id: "q12",
+          difficulty: "Hard",
+          topic: "Deadlock Recovery",
+          question: "During deadlock recovery via resource preemption, why is 'starvation' a primary concern?",
+          options: [
+            "Preempted resources are permanently destroyed by the kernel",
+            "The same low-cost process may repeatedly be chosen as the victim and never complete",
+            "Preemption permanently disables mutual exclusion",
+            "The OS crashes after three consecutive rollbacks"
+          ],
+          correctIndex: 1,
+          explanation: "If victim selection relies solely on static cost metrics, the same process could be preempted and rolled back repeatedly. Including rollback count in the cost function prevents starvation."
+        }
+      ];
+
+      const FLASHCARDS = [
+        {
+          id: "fc1",
+          topic: "Introduction to Deadlocks",
+          question: "What is the key difference between Deadlock and Starvation?",
+          answer: "Deadlock is a permanent wait where a set of processes are mutually blocked in a cycle. Starvation is indefinite postponement of a ready process due to unfair scheduling or allocation policies."
+        },
+        {
+          id: "fc2",
+          topic: "Four Necessary Conditions",
+          question: "List Coffman's Four Necessary Conditions for Deadlock.",
+          answer: "1. Mutual Exclusion  2. Hold and Wait  3. No Preemption  4. Circular Wait. All four must hold simultaneously for a deadlock to occur."
+        },
+        {
+          id: "fc3",
+          topic: "Resource Allocation Graph",
+          question: "When is a cycle in a Resource Allocation Graph (RAG) both necessary AND sufficient for deadlock?",
+          answer: "When every resource type in the system has exactly ONE instance. With multiple instances, a cycle is necessary but not sufficient."
+        },
+        {
+          id: "fc4",
+          topic: "Deadlock Prevention",
+          question: "Which Coffman condition is broken by imposing a strict total ordering on all resource types?",
+          answer: "Circular Wait. Requiring requests in strictly increasing resource-ID order makes a closed waiting cycle impossible."
+        },
+        {
+          id: "fc5",
+          topic: "Deadlock Prevention",
+          question: "What are the two main drawbacks of breaking the 'Hold and Wait' condition?",
+          answer: "1. Low resource utilization (resources sit idle while allocated upfront).  2. Possible starvation for processes needing many popular resources."
+        },
+        {
+          id: "fc6",
+          topic: "Deadlock Avoidance",
+          question: "Does an 'Unsafe State' always mean the system is deadlocked?",
+          answer: "No. Every deadlocked state is unsafe, but an unsafe state only means the OS cannot guarantee deadlock avoidance if processes request their maximum claims."
+        },
+        {
+          id: "fc7",
+          topic: "Banker's Algorithm",
+          question: "Write the formula for the Need matrix and the time complexity of Banker's Safety Algorithm.",
+          answer: "Need[i][j] = Max[i][j] - Allocation[i][j]. Time complexity of the Safety Algorithm is O(m * n^2), where m = resource types and n = processes."
+        },
+        {
+          id: "fc8",
+          topic: "Banker's Algorithm",
+          question: "Formula: Minimum instances of resource R to prevent deadlock among n processes, each needing max k instances?",
+          answer: "Minimum instances = n * (k - 1) + 1. (Worst case: each holds k - 1; adding 1 more guarantees at least one process finishes.)"
+        },
+        {
+          id: "fc9",
+          topic: "Deadlock Detection",
+          question: "What is a Wait-For Graph (WFG) and what is its cycle detection complexity?",
+          answer: "A WFG is derived from a single-instance RAG by removing resource nodes and keeping Pi -> Pj wait edges. Cycle detection takes O(n^2) time."
+        },
+        {
+          id: "fc10",
+          topic: "Deadlock Recovery",
+          question: "What are the three major issues when recovering from deadlock via Resource Preemption?",
+          answer: "1. Selecting a victim (minimize cost)  2. Rollback (return victim to safe state)  3. Starvation (include rollback count in cost so the same process isn't always picked)."
+        }
+      ];
+
+      const STORAGE_KEY = "deadlocks_revision_dashboard_v1";
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      const state = {
+        activeSection: "topics",
+        completedTopics: [],
+        quizAnswers: {},
+        difficultyFilter: "All",
+        topicCategoryFilter: "All",
+        searchQuery: "",
+        flashcards: [...FLASHCARDS],
+        currentCardIndex: 0,
+        isCardFlipped: false,
+        flippedCardIds: [],
+        modalTopicId: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.completedTopics)) {
+            state.completedTopics = parsed.completedTopics;
+          }
+          if (parsed.quizAnswers && typeof parsed.quizAnswers === "object") {
+            state.quizAnswers = parsed.quizAnswers;
+          }
+          if (Array.isArray(parsed.flippedCardIds)) {
+            state.flippedCardIds = parsed.flippedCardIds;
+          }
+        } catch (err) {
+          // Ignore storage errors in restricted environments
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              completedTopics: state.completedTopics,
+              quizAnswers: state.quizAnswers,
+              flippedCardIds: state.flippedCardIds
+            })
+          );
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      const sidebar = document.getElementById("sidebar");
+      const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+      const navButtons = document.querySelectorAll(".nav-btn");
+      const sections = document.querySelectorAll(".section");
+
+      const topicsGrid = document.getElementById("topicsGrid");
+      const topicSearchInput = document.getElementById("topicSearchInput");
+      const searchClearBtn = document.getElementById("searchClearBtn");
+      const topicFilterCount = document.getElementById("topicFilterCount");
+      const topicCategoryBtns = document.querySelectorAll(".topic-cat-btn");
+
+      const progressSummaryText = document.getElementById("progressSummaryText");
+      const progressPercentLabel = document.getElementById("progressPercentLabel");
+      const progressBarFill = document.getElementById("progressBarFill");
+      const progressTableBody = document.getElementById("progressTableBody");
+      const resetProgressBtn = document.getElementById("resetProgressBtn");
+
+      const quizList = document.getElementById("quizList");
+      const quizScoreDisplay = document.getElementById("quizScoreDisplay");
+      const difficultyBtns = document.querySelectorAll(".quiz-diff-btn");
+      const resetQuizBtn = document.getElementById("resetQuizBtn");
+
+      const flashcardEl = document.getElementById("flashcardEl");
+      const flashcardCounter = document.getElementById("flashcardCounter");
+      const fcTopicFront = document.getElementById("fcTopicFront");
+      const fcTopicBack = document.getElementById("fcTopicBack");
+      const fcQuestionText = document.getElementById("fcQuestionText");
+      const fcAnswerText = document.getElementById("fcAnswerText");
+      const prevCardBtn = document.getElementById("prevCardBtn");
+      const nextCardBtn = document.getElementById("nextCardBtn");
+      const flipCardBtn = document.getElementById("flipCardBtn");
+      const shuffleFlashcardsBtn = document.getElementById("shuffleFlashcardsBtn");
+
+      const topicModal = document.getElementById("topicModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalSubtitle = document.getElementById("modalSubtitle");
+      const modalBody = document.getElementById("modalBody");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+      const modalCloseFooterBtn = document.getElementById("modalCloseFooterBtn");
+      const modalToggleDoneBtn = document.getElementById("modalToggleDoneBtn");
+
+      function openMobileMenu() {
+        sidebar.classList.add("open");
+        sidebarBackdrop.classList.add("open");
+      }
+
+      function closeMobileMenu() {
+        sidebar.classList.remove("open");
+        sidebarBackdrop.classList.remove("open");
+      }
+
+      function switchSection(sectionName) {
+        state.activeSection = sectionName;
+        navButtons.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.section === sectionName);
+        });
+        sections.forEach((sec) => {
+          sec.classList.toggle("active", sec.id === "section-" + sectionName);
+        });
+        closeMobileMenu();
+      }
+
+      function getQuizStats() {
+        const total = QUIZ_QUESTIONS.length;
+        let answered = 0;
+        let correct = 0;
+        QUIZ_QUESTIONS.forEach((q) => {
+          if (Object.prototype.hasOwnProperty.call(state.quizAnswers, q.id)) {
+            answered += 1;
+            if (state.quizAnswers[q.id] === q.correctIndex) {
+              correct += 1;
+            }
+          }
+        });
+        const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+        return { total, answered, correct, pct };
+      }
+
+      function updateAllProgressIndicators() {
+        const totalTopics = TOPICS.length;
+        const doneCount = state.completedTopics.length;
+        const pct = Math.round((doneCount / totalTopics) * 100);
+        const quizStats = getQuizStats();
+
+        document.getElementById("sidebarProgressText").textContent = `${doneCount} / ${totalTopics}`;
+        document.getElementById("sidebarProgressFill").style.width = `${pct}%`;
+
+        document.getElementById("statTopicsDone").textContent = `${doneCount} / ${totalTopics}`;
+        document.getElementById("statTopicsPct").textContent = `${pct}% syllabus covered`;
+        document.getElementById("statQuizScore").textContent = `${quizStats.correct} / ${quizStats.total}`;
+        document.getElementById("statQuizAnswered").textContent = `${quizStats.answered} questions attempted`;
+        document.getElementById("statFlashcardsCount").textContent = `${state.flashcards.length} Cards`;
+        document.getElementById("statFlashcardsReviewed").textContent = `${state.flippedCardIds.length} cards flipped`;
+
+        let readiness = "Getting Started";
+        if (pct === 100 && quizStats.pct >= 75) {
+          readiness = "Exam Ready";
+        } else if (pct >= 50 || quizStats.answered >= 6) {
+          readiness = "In Progress";
+        }
+        document.getElementById("statReadiness").textContent = readiness;
+
+        progressSummaryText.textContent = `${doneCount} of ${totalTopics} topics completed`;
+        progressPercentLabel.textContent = `${pct}%`;
+        progressBarFill.style.width = `${pct}%`;
+
+        quizScoreDisplay.textContent = `Score: ${quizStats.correct} / ${quizStats.total} (${quizStats.pct}%)`;
+      }
+
+      function renderTopics() {
+        const query = state.searchQuery.trim().toLowerCase();
+        const cat = state.topicCategoryFilter;
+        const filtered = TOPICS.filter((topic) => {
+          const isDone = state.completedTopics.includes(topic.id);
+          if (cat === "Pending" && isDone) return false;
+          if (cat !== "All" && cat !== "Pending" && topic.category !== cat) return false;
+
+          if (!query) return true;
+          const haystack = [
+            topic.title,
+            topic.summary,
+            topic.examFocus,
+            topic.tags.join(" "),
+            topic.overview
+          ]
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(query);
+        });
+
+        searchClearBtn.classList.toggle("visible", query.length > 0);
+        topicFilterCount.textContent = `Showing ${filtered.length} of ${TOPICS.length} topics`;
+
+        if (filtered.length === 0) {
+          topicsGrid.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1;">
+              <h3>No matching topics found</h3>
+              <p style="margin-bottom: 14px;">Try adjusting your search or resetting the topic filter.</p>
+              <button type="button" class="btn btn-teal" id="emptyClearSearchBtn">Reset Filters</button>
+            </div>
+          `;
+          const clearBtn = document.getElementById("emptyClearSearchBtn");
+          if (clearBtn) {
+            clearBtn.addEventListener("click", () => {
+              state.searchQuery = "";
+              state.topicCategoryFilter = "All";
+              topicSearchInput.value = "";
+              topicCategoryBtns.forEach((b) => b.classList.toggle("active", b.dataset.category === "All"));
+              renderTopics();
+            });
+          }
+          return;
+        }
+
+        topicsGrid.innerHTML = "";
+        filtered.forEach((topic) => {
+          const isDone = state.completedTopics.includes(topic.id);
+          const card = document.createElement("article");
+          card.className = `topic-card${isDone ? " completed" : ""}`;
+
+          const tagsHtml = topic.tags.map((t) => `<span class="tag">${t}</span>`).join("");
+
+          card.innerHTML = `
+            <div>
+              <div class="topic-top">
+                <span class="topic-num">${topic.number}</span>
+                <span class="status-badge ${isDone ? "done" : "pending"}">${isDone ? "Completed" : "Pending"}</span>
+              </div>
+              <h3 class="topic-title">${topic.title}</h3>
+              <p class="topic-summary">${topic.summary}</p>
+              <div class="topic-tags">${tagsHtml}</div>
+            </div>
+            <div class="topic-actions">
+              <button type="button" class="btn btn-primary flex-1 open-notes-btn">Read Notes</button>
+              <button type="button" class="btn btn-outline ${isDone ? "active-done" : ""} toggle-done-btn">
+                ${isDone ? "Completed &#10003;" : "Mark Done"}
+              </button>
+            </div>
+          `;
+
+          card.querySelector(".open-notes-btn").addEventListener("click", () => openTopicModal(topic.id));
+          card.querySelector(".toggle-done-btn").addEventListener("click", () => toggleTopicComplete(topic.id));
+          topicsGrid.appendChild(card);
+        });
+      }
+
+      function renderProgressTable() {
+        progressTableBody.innerHTML = "";
+        TOPICS.forEach((topic) => {
+          const isDone = state.completedTopics.includes(topic.id);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>
+              <strong style="color: var(--navy-900);">${topic.number}: ${topic.title}</strong>
+            </td>
+            <td style="color: var(--text-secondary);">${topic.examFocus}</td>
+            <td>
+              <span class="status-badge ${isDone ? "done" : "pending"}">${isDone ? "Completed" : "Pending"}</span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline view-topic-btn" style="padding: 5px 10px; font-size: 0.8rem;">View Notes</button>
+                <button type="button" class="btn ${isDone ? "btn-outline active-done" : "btn-teal"} toggle-row-btn" style="padding: 5px 10px; font-size: 0.8rem;">
+                  ${isDone ? "Undo" : "Mark Complete"}
+                </button>
+              </div>
+            </td>
+          `;
+          tr.querySelector(".view-topic-btn").addEventListener("click", () => openTopicModal(topic.id));
+          tr.querySelector(".toggle-row-btn").addEventListener("click", () => toggleTopicComplete(topic.id));
+          progressTableBody.appendChild(tr);
+        });
+      }
+
+      function toggleTopicComplete(topicId) {
+        const idx = state.completedTopics.indexOf(topicId);
+        if (idx === -1) {
+          state.completedTopics.push(topicId);
+        } else {
+          state.completedTopics.splice(idx, 1);
+        }
+        saveState();
+        updateAllProgressIndicators();
+        renderTopics();
+        renderProgressTable();
+        if (state.modalTopicId === topicId) {
+          updateModalDoneButton(topicId);
+        }
+      }
+
+      function updateModalDoneButton(topicId) {
+        const isDone = state.completedTopics.includes(topicId);
+        modalToggleDoneBtn.textContent = isDone ? "Completed ✓ (Click to Undo)" : "Mark as Completed";
+        modalToggleDoneBtn.className = isDone ? "btn btn-outline active-done" : "btn btn-teal";
+      }
+
+      function openTopicModal(topicId) {
+        const topic = TOPICS.find((t) => t.id === topicId);
+        if (!topic) return;
+        state.modalTopicId = topicId;
+
+        modalTitle.textContent = `${topic.number}: ${topic.title}`;
+        modalSubtitle.textContent = topic.examFocus;
+
+        const pointsList = topic.points.map((pt) => `<li>${escapeHtml(pt)}</li>`).join("");
+        modalBody.innerHTML = `
+          <div class="note-block">
+            <h4>Overview</h4>
+            <p>${escapeHtml(topic.overview)}</p>
+          </div>
+          <div class="note-block">
+            <h4>Key Exam Concepts</h4>
+            <ul>${pointsList}</ul>
+          </div>
+          <div class="note-block">
+            <h4>Illustration / Worked Example</h4>
+            <div class="code-diagram">${escapeHtml(topic.diagram)}</div>
+          </div>
+          <div class="exam-tip">${escapeHtml(topic.examTip)}</div>
+        `;
+
+        updateModalDoneButton(topicId);
+        topicModal.classList.add("open");
+      }
+
+      function closeTopicModal() {
+        topicModal.classList.remove("open");
+        state.modalTopicId = null;
+      }
+
+      function renderQuiz() {
+        const filtered = QUIZ_QUESTIONS.filter((q) => {
+          return state.difficultyFilter === "All" || q.difficulty === state.difficultyFilter;
+        });
+
+        quizList.innerHTML = "";
+        const letters = ["A", "B", "C", "D"];
+
+        filtered.forEach((q, idx) => {
+          const userChoice = state.quizAnswers[q.id];
+          const isAnswered = typeof userChoice === "number";
+          const isCorrect = isAnswered && userChoice === q.correctIndex;
+
+          const card = document.createElement("article");
+          card.className = "question-card";
+
+          const diffClass =
+            q.difficulty === "Easy"
+              ? "diff-easy"
+              : q.difficulty === "Medium"
+              ? "diff-medium"
+              : "diff-hard";
+
+          const optionsHtml = q.options
+            .map((opt, optIdx) => {
+              let extraClass = "";
+              if (isAnswered) {
+                if (optIdx === q.correctIndex) {
+                  extraClass = "correct";
+                } else if (optIdx === userChoice) {
+                  extraClass = "incorrect";
+                }
+              }
+              return `
+                <button
+                  type="button"
+                  class="option-btn ${extraClass}"
+                  data-qid="${q.id}"
+                  data-opt="${optIdx}"
+                  ${isAnswered ? "disabled" : ""}
+                >
+                  <span class="option-letter">${letters[optIdx]}.</span>
+                  <span>${escapeHtml(opt)}</span>
+                </button>
+              `;
+            })
+            .join("");
+
+          const feedbackHtml = isAnswered
+            ? `<div class="explanation-box ${isCorrect ? "is-correct" : "is-wrong"}">
+                 <strong>${isCorrect ? "Correct!" : "Incorrect."}</strong> ${escapeHtml(q.explanation)}
+               </div>`
+            : "";
+
+          card.innerHTML = `
+            <div class="question-meta">
+              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Question ${idx + 1} &bull; ${escapeHtml(q.topic)}</span>
+              <span class="diff-badge ${diffClass}">${q.difficulty}</span>
+            </div>
+            <div class="question-text">${escapeHtml(q.question)}</div>
+            <div class="options-list">${optionsHtml}</div>
+            ${feedbackHtml}
+          `;
+
+          card.querySelectorAll(".option-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              selectQuizOption(q.id, Number(btn.dataset.opt));
+            });
+          });
+
+          quizList.appendChild(card);
+        });
+      }
+
+      function selectQuizOption(questionId, optionIndex) {
+        if (Object.prototype.hasOwnProperty.call(state.quizAnswers, questionId)) {
+          return;
+        }
+        state.quizAnswers[questionId] = optionIndex;
+        saveState();
+        updateAllProgressIndicators();
+        renderQuiz();
+      }
+
+      function resetQuiz() {
+        state.quizAnswers = {};
+        saveState();
+        updateAllProgressIndicators();
+        renderQuiz();
+      }
+
+      function renderFlashcard() {
+        const card = state.flashcards[state.currentCardIndex];
+        flashcardCounter.textContent = `Card ${state.currentCardIndex + 1} of ${state.flashcards.length}`;
+        fcTopicFront.textContent = card.topic;
+        fcTopicBack.textContent = card.topic;
+        fcQuestionText.textContent = card.question;
+        fcAnswerText.textContent = card.answer;
+        flashcardEl.classList.toggle("flipped", state.isCardFlipped);
+      }
+
+      function flipFlashcard() {
+        state.isCardFlipped = !state.isCardFlipped;
+        const card = state.flashcards[state.currentCardIndex];
+        if (state.isCardFlipped && !state.flippedCardIds.includes(card.id)) {
+          state.flippedCardIds.push(card.id);
+          saveState();
+          updateAllProgressIndicators();
+        }
+        renderFlashcard();
+      }
+
+      function nextFlashcard() {
+        state.currentCardIndex = (state.currentCardIndex + 1) % state.flashcards.length;
+        state.isCardFlipped = false;
+        renderFlashcard();
+      }
+
+      function prevFlashcard() {
+        state.currentCardIndex =
+          (state.currentCardIndex - 1 + state.flashcards.length) % state.flashcards.length;
+        state.isCardFlipped = false;
+        renderFlashcard();
+      }
+
+      function shuffleFlashcards() {
+        for (let i = state.flashcards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = state.flashcards[i];
+          state.flashcards[i] = state.flashcards[j];
+          state.flashcards[j] = temp;
+        }
+        state.currentCardIndex = 0;
+        state.isCardFlipped = false;
+        renderFlashcard();
+      }
+
+      mobileMenuBtn.addEventListener("click", openMobileMenu);
+      sidebarBackdrop.addEventListener("click", closeMobileMenu);
+      document.getElementById("sidebarCloseBtn").addEventListener("click", closeMobileMenu);
+
+      navButtons.forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.dataset.section));
+      });
+
+      topicSearchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        renderTopics();
+      });
+
+      searchClearBtn.addEventListener("click", () => {
+        state.searchQuery = "";
+        topicSearchInput.value = "";
+        renderTopics();
+        topicSearchInput.focus();
+      });
+
+      topicCategoryBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.topicCategoryFilter = btn.dataset.category;
+          topicCategoryBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          renderTopics();
+        });
+      });
+
+      resetProgressBtn.addEventListener("click", () => {
+        state.completedTopics = [];
+        saveState();
+        updateAllProgressIndicators();
+        renderTopics();
+        renderProgressTable();
+      });
+
+      difficultyBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.difficultyFilter = btn.dataset.difficulty;
+          difficultyBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          renderQuiz();
+        });
+      });
+
+      resetQuizBtn.addEventListener("click", resetQuiz);
+
+      flashcardEl.addEventListener("click", flipFlashcard);
+      flashcardEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          flipFlashcard();
+        }
+      });
+      flipCardBtn.addEventListener("click", flipFlashcard);
+      nextCardBtn.addEventListener("click", nextFlashcard);
+      prevCardBtn.addEventListener("click", prevFlashcard);
+      shuffleFlashcardsBtn.addEventListener("click", shuffleFlashcards);
+
+      modalCloseBtn.addEventListener("click", closeTopicModal);
+      modalCloseFooterBtn.addEventListener("click", closeTopicModal);
+      topicModal.addEventListener("click", (e) => {
+        if (e.target === topicModal) closeTopicModal();
+      });
+      modalToggleDoneBtn.addEventListener("click", () => {
+        if (state.modalTopicId) {
+          toggleTopicComplete(state.modalTopicId);
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && topicModal.classList.contains("open")) {
+          closeTopicModal();
+        }
+      });
+
+      loadState();
+      updateAllProgressIndicators();
+      renderTopics();
+      renderProgressTable();
+      renderQuiz();
+      renderFlashcard();
+    })();
+  </script>
+</body>
+</html>

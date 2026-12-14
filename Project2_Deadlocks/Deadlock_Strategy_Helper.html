@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deadlock Strategy Helper — Banker's Algorithm &amp; Decision Support</title>
+  <style>
+    :root {
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --navy-700: #1e3a5f;
+      --teal-700: #0f766e;
+      --teal-600: #0d9488;
+      --teal-100: #ccfbf1;
+      --teal-50: #f0fdfa;
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success-text: #166534;
+      --success-bg: #dcfce7;
+      --success-border: #86efac;
+      --error-text: #991b1b;
+      --error-bg: #fee2e2;
+      --error-border: #fca5a5;
+      --warn-text: #92400e;
+      --warn-bg: #fef3c7;
+      --warn-border: #fcd34d;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--teal-600);
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      background-color: var(--navy-900);
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--teal-600), var(--navy-700));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .brand-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+      min-width: 0;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy-900);
+      margin-bottom: 14px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--navy-700);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--navy-900);
+    }
+
+    .btn-teal {
+      background-color: var(--teal-600);
+      color: #ffffff;
+    }
+
+    .btn-teal:hover {
+      background-color: var(--teal-700);
+    }
+
+    .btn-outline {
+      background-color: #ffffff;
+      border-color: var(--border);
+      color: var(--navy-800);
+    }
+
+    .btn-outline:hover {
+      background-color: #f8fafc;
+    }
+
+    .btn-danger {
+      background-color: #ffffff;
+      border-color: #fecaca;
+      color: var(--error-text);
+    }
+
+    .btn-danger:hover {
+      background-color: #fef2f2;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    .select, .input {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.87rem;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    .select:focus, .input:focus {
+      outline: none;
+      border-color: var(--teal-600);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    /* Scenario & Availability Sliders */
+    .scenario-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .avail-sliders {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px;
+      background-color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .slider-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--navy-800);
+    }
+
+    .slider-val-input {
+      width: 54px;
+      padding: 3px 6px;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal-600);
+      cursor: pointer;
+    }
+
+    /* Editable Matrix Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.86rem;
+    }
+
+    th {
+      background-color: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .matrix-input {
+      width: 48px;
+      padding: 4px 5px;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .matrix-input.invalid {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+    }
+
+    .need-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: var(--navy-700);
+    }
+
+    /* Result / Alert Boxes */
+    .result-box {
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      background-color: #f8fafc;
+      margin-top: 14px;
+    }
+
+    .result-box.safe {
+      background-color: #f0fdf4;
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .result-box.unsafe {
+      background-color: #fef2f2;
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .result-box.warning {
+      background-color: #fffbeb;
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .trace-list {
+      margin-top: 10px;
+      padding-left: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.81rem;
+      color: var(--navy-900);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      word-break: break-word;
+    }
+
+    /* Decision Advisor */
+    .advisor-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .advisor-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .advisor-row label {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .rec-card {
+      margin-top: 14px;
+      padding: 15px 16px;
+      border-radius: var(--radius-sm);
+      border-left: 4px solid var(--teal-600);
+      background-color: var(--teal-50);
+      color: var(--navy-900);
+    }
+
+    .rec-card h3 {
+      font-size: 1rem;
+      color: var(--teal-700);
+      margin-bottom: 5px;
+    }
+
+    .rec-card p {
+      font-size: 0.88rem;
+      color: var(--navy-800);
+    }
+
+    /* Comparison Table */
+    .comp-table th,
+    .comp-table td {
+      text-align: left;
+      padding: 12px 14px;
+      vertical-align: top;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .badge-navy {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .badge-teal {
+      background: var(--teal-100);
+      color: var(--teal-700);
+    }
+
+    .badge-amber {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    @media (max-width: 1080px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .avail-sliders {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        padding: 12px 16px;
+      }
+
+      .container {
+        padding: 16px 14px 36px;
+      }
+
+      .matrix-input {
+        min-height: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
+          <path d="M12 20V10"></path>
+          <path d="M18 20V4"></path>
+          <path d="M6 20v-4"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Deadlock Strategy Helper</div>
+        <div class="brand-sub">Banker's Algorithm Safety Checker &amp; OS Strategy Advisor</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-teal" id="checkSafetyBtn">Check Safety State</button>
+      <button type="button" class="btn btn-outline" id="resetAllBtn">Reset to Default</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-2">
+      <!-- LEFT: BANKER'S ALGORITHM & EDITABLE DATA -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>Banker's Algorithm Safety Checker</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="addProcRowBtn">+ Add Process</button>
+            <button type="button" class="btn btn-danger btn-sm" id="clearRowsBtn">Clear Processes</button>
+          </div>
+        </div>
+
+        <div class="scenario-bar">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label for="scenarioSelect" style="font-size:0.84rem; font-weight:600; color:var(--text-secondary);">Scenario:</label>
+            <select id="scenarioSelect" class="select">
+              <option value="safe-classic">Classic 5-Process Safe State (Silberschatz)</option>
+              <option value="unsafe-starved">Unsafe State (Insufficient Available)</option>
+              <option value="tight-safe">Tight Margin Safe State (3 Processes)</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="loadScenarioBtn">Load</button>
+          </div>
+        </div>
+
+        <div class="avail-sliders" aria-label="Available Resources Controls">
+          <div class="slider-card">
+            <div class="slider-head">
+              <span>Available A</span>
+              <input type="number" id="availNumA" class="slider-val-input" min="0" max="20" value="3" aria-label="Available A numeric input" />
+            </div>
+            <input type="range" id="availSliderA" min="0" max="20" value="3" aria-label="Available A slider" />
+          </div>
+          <div class="slider-card">
+            <div class="slider-head">
+              <span>Available B</span>
+              <input type="number" id="availNumB" class="slider-val-input" min="0" max="20" value="3" aria-label="Available B numeric input" />
+            </div>
+            <input type="range" id="availSliderB" min="0" max="20" value="3" aria-label="Available B slider" />
+          </div>
+          <div class="slider-card">
+            <div class="slider-head">
+              <span>Available C</span>
+              <input type="number" id="availNumC" class="slider-val-input" min="0" max="20" value="2" aria-label="Available C numeric input" />
+            </div>
+            <input type="range" id="availSliderC" min="0" max="20" value="2" aria-label="Available C slider" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Process</th>
+                <th colspan="3">Allocation (A, B, C)</th>
+                <th colspan="3">Max (A, B, C)</th>
+                <th>Need (Max - Alloc)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody"></tbody>
+          </table>
+        </div>
+
+        <div class="result-box" id="safetyResultBox">
+          <strong>Ready:</strong> Adjust availability or process matrices, then click <strong>Check Safety State</strong>.
+        </div>
+      </section>
+
+      <!-- RIGHT: STRATEGY DECISION ADVISOR -->
+      <section class="panel">
+        <div class="panel-title">Deadlock Strategy Decision Advisor</div>
+        <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:14px;">
+          Configure your target system constraints to evaluate which deadlock handling strategy is technically justified.
+        </p>
+
+        <div class="advisor-form">
+          <div class="advisor-row">
+            <label for="advMaxKnown">Are maximum resource claims known in advance?</label>
+            <select id="advMaxKnown" class="select">
+              <option value="unknown">Not Known / Unpredictable</option>
+              <option value="yes">Yes — Known A Priori</option>
+              <option value="no">No — Dynamic / Unbounded</option>
+            </select>
+          </div>
+
+          <div class="advisor-row">
+            <label for="advPreemptable">Can held resources be safely preempted &amp; rolled back?</label>
+            <select id="advPreemptable" class="select">
+              <option value="no">No (e.g., Mutexes, Printers)</option>
+              <option value="yes">Yes (e.g., Memory Pages, CPU State)</option>
+            </select>
+          </div>
+
+          <div class="advisor-row">
+            <label for="advFrequency">Expected deadlock frequency &amp; criticality?</label>
+            <select id="advFrequency" class="select">
+              <option value="high">Frequent / Mission-Critical (Zero-deadlock required)</option>
+              <option value="moderate">Moderate (Periodic recovery acceptable)</option>
+              <option value="rare">Very Rare (General-purpose OS / Desktop)</option>
+            </select>
+          </div>
+
+          <div class="advisor-row">
+            <label for="advOrdering">Can processes follow a strict global resource-request order?</label>
+            <select id="advOrdering" class="select">
+              <option value="yes">Yes — Strict Lock Hierarchy Possible</option>
+              <option value="no">No — Arbitrary Request Order</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="evaluateStrategyBtn">Evaluate Recommended Strategy</button>
+        </div>
+
+        <div class="rec-card" id="advisorResultCard">
+          <h3>Select System Constraints</h3>
+          <p>Choose your system parameters above and click <strong>Evaluate Recommended Strategy</strong>. A strategy is only guaranteed when its preconditions are satisfied.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- STRATEGY COMPARISON MATRIX -->
+    <section class="panel">
+      <div class="panel-title">Strategy Comparison: Prevention vs. Avoidance vs. Detection &amp; Recovery</div>
+      <div class="table-wrap">
+        <table class="comp-table">
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th>Core Mechanism</th>
+              <th>When Applied</th>
+              <th>Resource Utilization</th>
+              <th>Key Limitation / Trade-off</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-navy">Deadlock Prevention</span></td>
+              <td>Structurally breaks at least one of the 4 Coffman conditions (e.g., global resource ordering breaks Circular Wait).</td>
+              <td>Design-time / Request protocol</td>
+              <td>Low to Moderate (conservative allocation)</td>
+              <td>Can reduce device throughput and cause starvation if Hold &amp; Wait is banned.</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-teal">Deadlock Avoidance</span></td>
+              <td>Checks safe state dynamically before each allocation (e.g., Banker's Algorithm, Claim Edges).</td>
+              <td>Runtime (every resource request)</td>
+              <td>Moderate to High</td>
+              <td>Requires a priori knowledge of maximum resource claims; O(m &times; n&sup2;) overhead.</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-amber">Detection &amp; Recovery</span></td>
+              <td>Allows deadlocks, periodically runs cycle/matrix detection, and recovers via process abort or preemption.</td>
+              <td>Periodic / On low CPU utilization</td>
+              <td>High (no upfront restrictions)</td>
+              <td>Recovery loses work (rollbacks/aborts); frequent detection consumes CPU.</td>
+            </tr>
+            <tr>
+              <td><span class="badge" style="background:#f1f5f9; color:#334155;">Ostrich Algorithm</span></td>
+              <td>Ignores rare deadlocks; relies on manual process kill or system reboot if one occurs.</td>
+              <td>None (zero runtime checks)</td>
+              <td>Maximum (zero overhead)</td>
+              <td>Unacceptable for safety-critical or real-time systems.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SCENARIOS = {
+        "safe-classic": {
+          available: [3, 3, 2],
+          processes: [
+            { id: "P0", alloc: [0, 1, 0], max: [7, 5, 3] },
+            { id: "P1", alloc: [2, 0, 0], max: [3, 2, 2] },
+            { id: "P2", alloc: [3, 0, 2], max: [9, 0, 2] },
+            { id: "P3", alloc: [2, 1, 1], max: [2, 2, 2] },
+            { id: "P4", alloc: [0, 0, 2], max: [4, 3, 3] }
+          ]
+        },
+        "unsafe-starved": {
+          available: [1, 0, 0],
+          processes: [
+            { id: "P0", alloc: [2, 1, 0], max: [5, 3, 2] },
+            { id: "P1", alloc: [1, 2, 1], max: [4, 4, 3] },
+            { id: "P2", alloc: [1, 1, 2], max: [3, 3, 4] }
+          ]
+        },
+        "tight-safe": {
+          available: [2, 1, 1],
+          processes: [
+            { id: "P0", alloc: [1, 0, 1], max: [3, 2, 2] },
+            { id: "P1", alloc: [2, 1, 0], max: [4, 2, 1] },
+            { id: "P2", alloc: [0, 1, 1], max: [2, 2, 2] }
+          ]
+        }
+      };
+
+      const state = {
+        available: [3, 3, 2],
+        processes: []
+      };
+
+      // DOM Refs
+      const scenarioSelect = document.getElementById("scenarioSelect");
+      const loadScenarioBtn = document.getElementById("loadScenarioBtn");
+      const checkSafetyBtn = document.getElementById("checkSafetyBtn");
+      const resetAllBtn = document.getElementById("resetAllBtn");
+      const addProcRowBtn = document.getElementById("addProcRowBtn");
+      const clearRowsBtn = document.getElementById("clearRowsBtn");
+      const matrixBody = document.getElementById("matrixBody");
+      const safetyResultBox = document.getElementById("safetyResultBox");
+
+      const availInputs = [
+        { num: document.getElementById("availNumA"), slider: document.getElementById("availSliderA") },
+        { num: document.getElementById("availNumB"), slider: document.getElementById("availSliderB") },
+        { num: document.getElementById("availNumC"), slider: document.getElementById("availSliderC") }
+      ];
+
+      const advMaxKnown = document.getElementById("advMaxKnown");
+      const advPreemptable = document.getElementById("advPreemptable");
+      const advFrequency = document.getElementById("advFrequency");
+      const advOrdering = document.getElementById("advOrdering");
+      const evaluateStrategyBtn = document.getElementById("evaluateStrategyBtn");
+      const advisorResultCard = document.getElementById("advisorResultCard");
+
+      function cloneScenario(key) {
+        const src = SCENARIOS[key];
+        state.available = [...src.available];
+        state.processes = src.processes.map((p) => ({
+          id: p.id,
+          alloc: [...p.alloc],
+          max: [...p.max]
+        }));
+      }
+
+      function syncAvailabilityControls() {
+        availInputs.forEach((pair, idx) => {
+          pair.num.value = state.available[idx];
+          pair.slider.value = state.available[idx];
+        });
+      }
+
+      function renderMatrix() {
+        matrixBody.innerHTML = "";
+        if (state.processes.length === 0) {
+          matrixBody.innerHTML = `
+            <tr>
+              <td colspan="9" style="padding: 24px; color: var(--text-muted);">
+                No processes configured. Click <strong>+ Add Process</strong> or load a scenario to run Banker's Algorithm.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        state.processes.forEach((proc, pIdx) => {
+          const tr = document.createElement("tr");
+          const need = [
+            proc.max[0] - proc.alloc[0],
+            proc.max[1] - proc.alloc[1],
+            proc.max[2] - proc.alloc[2]
+          ];
+          const hasInvalid = need.some((n) => n < 0) || proc.alloc.some((v) => v < 0) || proc.max.some((v) => v < 0);
+
+          tr.innerHTML = `
+            <td><strong>${proc.id}</strong></td>
+            ${[0, 1, 2]
+              .map(
+                (r) =>
+                  `<td><input type="number" min="0" max="20" class="matrix-input alloc-in ${proc.alloc[r] > proc.max[r] ? "invalid" : ""}" data-p="${pIdx}" data-r="${r}" value="${proc.alloc[r]}" aria-label="${proc.id} Allocation ${r}" /></td>`
+              )
+              .join("")}
+            ${[0, 1, 2]
+              .map(
+                (r) =>
+                  `<td><input type="number" min="0" max="20" class="matrix-input max-in ${proc.alloc[r] > proc.max[r] ? "invalid" : ""}" data-p="${pIdx}" data-r="${r}" value="${proc.max[r]}" aria-label="${proc.id} Max ${r}" /></td>`
+              )
+              .join("")}
+            <td class="need-cell" style="color: ${hasInvalid ? "#dc2626" : "var(--navy-700)"};">
+              (${need[0]}, ${need[1]}, ${need[2]})
+            </td>
+            <td>
+              <button type="button" class="btn btn-danger btn-sm remove-proc-btn">Remove</button>
+            </td>
+          `;
+
+          tr.querySelectorAll(".alloc-in").forEach((inp) => {
+            inp.addEventListener("change", (e) => {
+              const raw = parseInt(e.target.value, 10);
+              const val = isNaN(raw) ? 0 : Math.max(0, raw);
+              state.processes[pIdx].alloc[Number(inp.dataset.r)] = val;
+              renderMatrix();
+              runBankersSafetyCheck();
+            });
+          });
+
+          tr.querySelectorAll(".max-in").forEach((inp) => {
+            inp.addEventListener("change", (e) => {
+              const raw = parseInt(e.target.value, 10);
+              const val = isNaN(raw) ? 0 : Math.max(0, raw);
+              state.processes[pIdx].max[Number(inp.dataset.r)] = val;
+              renderMatrix();
+              runBankersSafetyCheck();
+            });
+          });
+
+          tr.querySelector(".remove-proc-btn").addEventListener("click", () => {
+            state.processes.splice(pIdx, 1);
+            renderMatrix();
+            runBankersSafetyCheck();
+          });
+
+          matrixBody.appendChild(tr);
+        });
+      }
+
+      function runBankersSafetyCheck() {
+        if (state.processes.length === 0) {
+          safetyResultBox.className = "result-box warning";
+          safetyResultBox.innerHTML =
+            "<strong>Insufficient Data:</strong> Add at least one process with valid Allocation and Max values before running Banker's Safety Algorithm.";
+          return;
+        }
+
+        // Validate inputs: Allocation <= Max and non-negative
+        for (const p of state.processes) {
+          for (let r = 0; r < 3; r++) {
+            if (isNaN(p.alloc[r]) || isNaN(p.max[r]) || p.alloc[r] < 0 || p.max[r] < 0) {
+              safetyResultBox.className = "result-box unsafe";
+              safetyResultBox.innerHTML = `<strong>Validation Error:</strong> Process ${p.id} contains negative or invalid numeric values.`;
+              return;
+            }
+            if (p.alloc[r] > p.max[r]) {
+              safetyResultBox.className = "result-box unsafe";
+              safetyResultBox.innerHTML = `<strong>Validation Error:</strong> In ${p.id}, Allocation (${p.alloc[r]}) exceeds Max (${p.max[r]}). Need cannot be negative.`;
+              return;
+            }
+          }
+        }
+
+        const n = state.processes.length;
+        const work = [...state.available];
+        const finish = new Array(n).fill(false);
+        const safeSequence = [];
+        const trace = [`Initial Work = Available = (${work.join(", ")})`];
+
+        let found = true;
+        while (safeSequence.length < n && found) {
+          found = false;
+          for (let i = 0; i < n; i++) {
+            if (finish[i]) continue;
+            const p = state.processes[i];
+            const need = [p.max[0] - p.alloc[0], p.max[1] - p.alloc[1], p.max[2] - p.alloc[2]];
+            if (need[0] <= work[0] && need[1] <= work[1] && need[2] <= work[2]) {
+              const prevWork = [...work];
+              work[0] += p.alloc[0];
+              work[1] += p.alloc[1];
+              work[2] += p.alloc[2];
+              finish[i] = true;
+              safeSequence.push(p.id);
+              trace.push(
+                `${p.id}: Need (${need.join(", ")}) <= Work (${prevWork.join(", ")}) -> Runs & releases Alloc (${p.alloc.join(", ")}) -> New Work = (${work.join(", ")})`
+              );
+              found = true;
+            }
+          }
+        }
+
+        if (safeSequence.length === n) {
+          safetyResultBox.className = "result-box safe";
+          safetyResultBox.innerHTML = `
+            <strong>SAFE STATE CONFIRMED</strong><br>
+            Safe Sequence: <strong>&lt;${safeSequence.join(", ")}&gt;</strong>
+            <ol class="trace-list">${trace.map((t) => `<li>${t}</li>`).join("")}</ol>
+          `;
+        } else {
+          const unfinished = state.processes.filter((_, idx) => !finish[idx]).map((p) => p.id);
+          safetyResultBox.className = "result-box unsafe";
+          safetyResultBox.innerHTML = `
+            <strong>UNSAFE STATE (No Safe Sequence Found)</strong><br>
+            Processes that cannot be guaranteed to finish: <strong>${unfinished.join(", ")}</strong>.
+            <ol class="trace-list">${trace.map((t) => `<li>${t}</li>`).join("")}</ol>
+          `;
+        }
+      }
+
+      function evaluateStrategy() {
+        const maxKnown = advMaxKnown.value;
+        const preemptable = advPreemptable.value;
+        const freq = advFrequency.value;
+        const ordering = advOrdering.value;
+
+        if (maxKnown === "unknown") {
+          advisorResultCard.innerHTML = `
+            <h3>Insufficient Specification for Avoidance</h3>
+            <p>You have not specified whether maximum resource claims are known in advance. Banker's Algorithm cannot be guaranteed without a priori Max claims. Choose <strong>Yes</strong> or <strong>No</strong> above for an accurate recommendation.</p>
+          `;
+          return;
+        }
+
+        if (freq === "rare" && preemptable === "no" && ordering === "no") {
+          advisorResultCard.innerHTML = `
+            <h3>Recommended: Ostrich Algorithm (or Periodic Detection)</h3>
+            <p>When deadlocks are extremely rare, resources are non-preemptable, and global ordering is impractical, general-purpose OSes avoid runtime overhead and handle rare incidents via manual termination.</p>
+          `;
+          return;
+        }
+
+        if (maxKnown === "yes" && (freq === "high" || freq === "moderate")) {
+          advisorResultCard.innerHTML = `
+            <h3>Recommended: Deadlock Avoidance (Banker's Algorithm)</h3>
+            <p>Because maximum resource claims are known in advance, Banker's Algorithm keeps the system strictly in a safe state with better resource utilization than static prevention.</p>
+          `;
+          return;
+        }
+
+        if (ordering === "yes" && freq === "high") {
+          advisorResultCard.innerHTML = `
+            <h3>Recommended: Deadlock Prevention (Resource Ordering)</h3>
+            <p>Enforcing a strict global hierarchy on resource acquisition eliminates Circular Wait at design time with minimal runtime overhead, making it ideal when max claims are unknown.</p>
+          `;
+          return;
+        }
+
+        if (preemptable === "yes") {
+          advisorResultCard.innerHTML = `
+            <h3>Recommended: Deadlock Detection &amp; Resource Preemption</h3>
+            <p>Since resources can be safely preempted and rolled back, allowing normal execution with periodic cycle/matrix detection maximizes resource utilization while enabling clean recovery.</p>
+          `;
+          return;
+        }
+
+        advisorResultCard.innerHTML = `
+          <h3>Recommended: Deadlock Detection &amp; Selective Termination</h3>
+          <p>With unknown maximum claims and non-preemptable resources, run periodic deadlock detection (Wait-For Graph or multi-instance matrix check) and terminate the lowest-cost victim process if a cycle forms.</p>
+        `;
+      }
+
+      // Bind Availability Sliders & Number Inputs
+      availInputs.forEach((pair, idx) => {
+        pair.slider.addEventListener("input", (e) => {
+          const val = Math.max(0, Math.min(20, parseInt(e.target.value, 10) || 0));
+          state.available[idx] = val;
+          pair.num.value = val;
+          runBankersSafetyCheck();
+        });
+        pair.num.addEventListener("change", (e) => {
+          const val = Math.max(0, Math.min(20, parseInt(e.target.value, 10) || 0));
+          state.available[idx] = val;
+          pair.num.value = val;
+          pair.slider.value = val;
+          runBankersSafetyCheck();
+        });
+      });
+
+      addProcRowBtn.addEventListener("click", () => {
+        const existingNums = state.processes
+          .map((p) => parseInt(p.id.replace(/^P/, ""), 10))
+          .filter((n) => !isNaN(n));
+        const nextNum = existingNums.length > 0 ? Math.max(...existingNums) + 1 : 0;
+        state.processes.push({ id: `P${nextNum}`, alloc: [0, 0, 0], max: [1, 1, 1] });
+        renderMatrix();
+        runBankersSafetyCheck();
+      });
+
+      clearRowsBtn.addEventListener("click", () => {
+        state.processes = [];
+        renderMatrix();
+        runBankersSafetyCheck();
+      });
+
+      loadScenarioBtn.addEventListener("click", () => {
+        cloneScenario(scenarioSelect.value);
+        syncAvailabilityControls();
+        renderMatrix();
+        runBankersSafetyCheck();
+      });
+
+      checkSafetyBtn.addEventListener("click", runBankersSafetyCheck);
+
+      resetAllBtn.addEventListener("click", () => {
+        scenarioSelect.value = "safe-classic";
+        cloneScenario("safe-classic");
+        syncAvailabilityControls();
+        renderMatrix();
+        runBankersSafetyCheck();
+        advMaxKnown.value = "unknown";
+        advPreemptable.value = "no";
+        advFrequency.value = "high";
+        advOrdering.value = "yes";
+        evaluateStrategy();
+      });
+
+      evaluateStrategyBtn.addEventListener("click", evaluateStrategy);
+      [advMaxKnown, advPreemptable, advFrequency, advOrdering].forEach((sel) => {
+        sel.addEventListener("change", evaluateStrategy);
+      });
+
+      // Initialize
+      cloneScenario("safe-classic");
+      syncAvailabilityControls();
+      renderMatrix();
+      runBankersSafetyCheck();
+      evaluateStrategy();
+    })();
+  </script>
+</body>
+</html>
